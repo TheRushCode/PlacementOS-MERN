@@ -1,0 +1,28 @@
+{
+  "name": "placementos-mern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Commercial-grade multi-tenant SaaS Placement Management System (MERN + TypeScript)",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=shared && npm run build --workspace=backend && npm run build --workspace=frontend",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=backend && npm run typecheck --workspace=frontend",
+    "lint": "eslint shared/src backend/src frontend/src",
+    "seed": "npm run seed --workspace=backend",
+    "test": "npm run test --workspace=backend",
+    "test:e2e": "playwright test -c tests/playwright.config.ts",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@playwright/test": "^1.51.1",
+    "eslint": "^9.22.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}
