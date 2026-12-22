@@ -1,529 +1,555 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { UserRole } from "@placementos/shared";
-import { AnimatePresence, motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import {
   Award,
-  BarChart3,
-  Bell,
-  BookOpen,
   Briefcase,
   Building2,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  FileCheck2,
-  GraduationCap,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Moon,
-  Search,
-  Settings,
-  ShieldCheck,
-  Sun,
+  CalendarClock,
+  CheckCircle2,
+  TrendingUp,
   Users,
-  Video,
-  X,
 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import type { ElementType, ReactNode } from "react";
+import { Link } from "react-router-dom";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import { apiRequest } from "../services/api";
 import { useAuth } from "../store/auth";
-import type { NotificationEntity } from "../types/api";
-import { Modal } from "../components/ui/Modal";
-import { useToast } from "../components/ui/Toast";
+import type {
+  ApplicationEntity,
+  CollegeEntity,
+  DashboardSummaryResponse,
+  DriveEntity,
+  EligibilityResult,
+  InterviewEntity,
+  JobEntity,
+  OfferEntity,
+  PaginatedResponse,
+} from "../types/api";
 
-interface NavItem {
-  to: string;
+function KpiCard({
+  label,
+  value,
+  sub,
+  icon,
+}: {
   label: string;
+  value: string | number;
+  sub?: string;
   icon: ReactNode;
-  roles: UserRole[];
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5"
+    >
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
+          {label}
+        </p>
+        <span className="text-[var(--text-muted)] shrink-0">{icon}</span>
+      </div>
+      <p className="text-3xl font-semibold tracking-tight tabular-nums text-[var(--text-primary)]">
+        {value}
+      </p>
+      {sub && (
+        <p className="text-xs text-[var(--text-muted)] mt-1">{sub}</p>
+      )}
+    </motion.div>
+  );
 }
 
-const ALL_ROLES: UserRole[] = [
-  "SUPER_ADMIN",
-  "COLLEGE_ADMIN",
-  "PLACEMENT_OFFICER",
-  "DEPARTMENT_STAFF",
-  "RECRUITER",
-  "STUDENT",
-];
-
-const STAFF_ROLES: UserRole[] = [
-  "SUPER_ADMIN",
-  "COLLEGE_ADMIN",
-  "PLACEMENT_OFFICER",
-  "DEPARTMENT_STAFF",
-  "RECRUITER",
-];
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    to: "/dashboard",
-    label: "Dashboard",
-    icon: <LayoutDashboard className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/colleges",
-    label: "Colleges",
-    icon: <GraduationCap className="h-4 w-4 shrink-0" />,
-    roles: ["SUPER_ADMIN"],
-  },
-  {
-    to: "/settings/college",
-    label: "College Setup",
-    icon: <Settings className="h-4 w-4 shrink-0" />,
-    roles: ["COLLEGE_ADMIN", "PLACEMENT_OFFICER"],
-  },
-  {
-    to: "/catalogs",
-    label: "Catalogs",
-    icon: <BookOpen className="h-4 w-4 shrink-0" />,
-    roles: STAFF_ROLES,
-  },
-  {
-    to: "/candidates",
-    label: "Candidates",
-    icon: <Users className="h-4 w-4 shrink-0" />,
-    roles: STAFF_ROLES,
-  },
-  {
-    to: "/companies",
-    label: "Companies",
-    icon: <Building2 className="h-4 w-4 shrink-0" />,
-    roles: ["SUPER_ADMIN", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "RECRUITER"],
-  },
-  {
-    to: "/jobs",
-    label: "Jobs",
-    icon: <Briefcase className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/drives",
-    label: "Drives",
-    icon: <Calendar className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/applications",
-    label: "Applications",
-    icon: <FileCheck2 className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/interviews",
-    label: "Interviews",
-    icon: <Video className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/offers",
-    label: "Offers",
-    icon: <Award className="h-4 w-4 shrink-0" />,
-    roles: ALL_ROLES,
-  },
-  {
-    to: "/reports",
-    label: "Reports",
-    icon: <BarChart3 className="h-4 w-4 shrink-0" />,
-    roles: STAFF_ROLES,
-  },
-];
-
-export function AppShell() {
-  const { user, college, dark, toggleTheme, logout } = useAuth();
-  const { pushToast } = useToast();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [pwModalOpen, setPwModalOpen] = useState(false);
-  const [quickQuery, setQuickQuery] = useState("");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-
-  const visibleNav = NAV_ITEMS.filter(
-    (item) => user && item.roles.includes(user.role)
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  actionLabel,
+  actionTo,
+}: {
+  icon: ElementType;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  actionTo?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center py-8 px-4">
+      <div className="h-10 w-10 rounded-full border border-dashed border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] mb-3">
+        <Icon className="h-4 w-4" />
+      </div>
+      <p className="text-sm font-medium text-[var(--text-primary)]">{title}</p>
+      <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-[260px]">
+        {description}
+      </p>
+      {actionLabel && actionTo && (
+        <Link to={actionTo} className="mt-4 aurora-btn-secondary text-xs py-1.5 px-3">
+          {actionLabel}
+        </Link>
+      )}
+    </div>
   );
+}
 
-  const notificationsQuery = useQuery({
-    queryKey: ["notifications"],
+export function DashboardPage() {
+  const { user } = useAuth();
+
+  if (user?.role === "SUPER_ADMIN") {
+    return <SuperAdminDashboard />;
+  }
+  if (user?.role === "STUDENT") {
+    return <StudentDashboard />;
+  }
+  return <StaffDashboard />;
+}
+
+function SuperAdminDashboard() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["colleges"],
+    queryFn: () =>
+      apiRequest<{ items: CollegeEntity[]; total: number }>("/colleges"),
+  });
+
+  const colleges = data?.items ?? [];
+  const activeCount = colleges.filter((c) => c.status === "ACTIVE").length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">
+            Platform Tenant Overview
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Multi-college SaaS directory and tenant health.
+          </p>
+        </div>
+        <Link to="/colleges" className="aurora-btn-primary">
+          Manage Colleges
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <KpiCard
+          label="Total Colleges"
+          value={colleges.length}
+          icon={<Building2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Active Tenants"
+          value={activeCount}
+          icon={<CheckCircle2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Inactive Tenants"
+          value={colleges.length - activeCount}
+          icon={<Users className="h-4 w-4" />}
+        />
+      </div>
+
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+        <h2 className="text-sm font-semibold mb-3">Registered Colleges</h2>
+        {isLoading ? (
+          <div className="h-24 bg-[var(--bg-elevated)] rounded-lg animate-pulse" />
+        ) : (
+          <div className="divide-y divide-[var(--border-subtle)]">
+            {colleges.map((c) => (
+              <div
+                key={c._id}
+                className="py-3 flex items-center justify-between gap-4 text-sm"
+              >
+                <div>
+                  <span className="font-medium">{c.name}</span>
+                  <span className="ml-2 text-xs text-[var(--text-secondary)]">
+                    ({c.code})
+                  </span>
+                </div>
+                <StatusBadge status={c.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StudentDashboard() {
+  const { user } = useAuth();
+
+  const eligibleJobsQuery = useQuery({
+    queryKey: ["eligible-jobs-me"],
     queryFn: () =>
       apiRequest<{
-        items: NotificationEntity[];
-        unreadCount: number;
-      }>("/notifications?limit=15"),
-    enabled: Boolean(user && user.collegeId),
-    refetchInterval: 30_000,
+        candidateId: string;
+        items: Array<{ job: JobEntity; eligibility: EligibilityResult }>;
+      }>("/jobs/eligible-for-me"),
   });
 
-  const markReadMutation = useMutation({
-    mutationFn: (id: string) =>
-      apiRequest(`/notifications/${id}/read`, { method: "PATCH" }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    },
+  const appsQuery = useQuery({
+    queryKey: ["my-applications"],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<ApplicationEntity>>("/applications?limit=10"),
   });
 
-  const markAllReadMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("/notifications/read-all", { method: "POST" }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      pushToast("success", "All notifications marked as read.");
-    },
+  const interviewsQuery = useQuery({
+    queryKey: ["my-interviews"],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<InterviewEntity>>("/interviews?limit=10"),
   });
 
-  const changePasswordMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("/auth/change-password", {
-        method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
-      }),
-    onSuccess: async () => {
-      setPwModalOpen(false);
-      setCurrentPassword("");
-      setNewPassword("");
-      pushToast("success", "Password updated. Please sign in again.");
-      await logout();
-      navigate("/login");
-    },
-    onError: (err: Error) => {
-      pushToast("error", err.message);
-    },
+  const offersQuery = useQuery({
+    queryKey: ["my-offers"],
+    queryFn: () => apiRequest<PaginatedResponse<OfferEntity>>("/offers?limit=10"),
   });
 
-  function handleQuickSearch(e: FormEvent) {
-    e.preventDefault();
-    const q = quickQuery.trim();
-    if (!q) return;
-    if (user?.role === "STUDENT") {
-      navigate(`/jobs?search=${encodeURIComponent(q)}`);
-    } else {
-      navigate(`/candidates?search=${encodeURIComponent(q)}`);
-    }
-  }
-
-  async function handleLogout() {
-    await logout();
-    navigate("/login");
-  }
-
-  const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
-  const notifications = notificationsQuery.data?.items ?? [];
-
-  const renderNavLinks = (onClick?: () => void) => (
-    <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto">
-      {!collapsed && (
-        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Workspace
-        </p>
-      )}
-      {visibleNav.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          onClick={onClick}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2 text-sm transition-colors ${
-              isActive
-                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border-l-2 border-[#5F4F45] dark:border-[#C4B19F] rounded-r-md rounded-l-none"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/40 rounded-md"
-            }`
-          }
-          title={collapsed ? item.label : undefined}
-        >
-          {item.icon}
-          {!collapsed && <span className="truncate">{item.label}</span>}
-        </NavLink>
-      ))}
-    </nav>
+  const jobs = eligibleJobsQuery.data?.items ?? [];
+  const eligibleCount = jobs.filter((j) => j.eligibility.eligible).length;
+  const applications = appsQuery.data?.items ?? [];
+  const pendingOffers = (offersQuery.data?.items ?? []).filter(
+    (o) => o.status === "ISSUED"
+  );
+  const upcomingInterviews = (interviewsQuery.data?.items ?? []).filter(
+    (i) => i.result === "PENDING"
   );
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Desktop Sidebar */}
-      <aside
-        className={`hidden lg:flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] z-20 transition-all duration-200 ${
-          collapsed ? "w-16" : "w-60"
-        }`}
-      >
-        <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="h-8 w-8 rounded-lg bg-[#1A191A] dark:bg-[#C4B19F] text-[#E5E1D8] dark:text-[#1A191A] flex items-center justify-center shrink-0">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            {!collapsed && (
-              <span className="font-semibold tracking-tight text-sm truncate">
-                PlacementOS
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="p-1 rounded-md hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
-            aria-label="Toggle sidebar"
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" />
-            )}
-          </button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">
+            Welcome, {user?.name}
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Track your eligibility, applications, interviews, and offers.
+          </p>
         </div>
-
-        {renderNavLinks()}
-      </aside>
-
-      {/* Mobile Slide-Over Drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-            />
-            <motion.aside
-              initial={{ x: -260 }}
-              animate={{ x: 0 }}
-              exit={{ x: -260 }}
-              transition={{ duration: 0.2 }}
-              className="bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] relative z-10 w-64 h-full flex flex-col"
-            >
-              <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
-                <span className="font-semibold text-sm">PlacementOS</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  className="p-1 rounded-md hover:bg-[var(--bg-hover)]/50 cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {renderNavLinks(() => setMobileOpen(false))}
-            </motion.aside>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-hover)]/50 cursor-pointer"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-
-            <form onSubmit={handleQuickSearch} className="relative flex-1 hidden sm:block">
-              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={quickQuery}
-                onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder={
-                  user?.role === "STUDENT"
-                    ? "Quick search jobs..."
-                    : "Quick search candidates..."
-                }
-                className="aurora-input w-full pl-8 pr-11 py-1.5 text-xs"
-              />
-              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                ⌘K
-              </kbd>
-            </form>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {college && (
-              <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                {college.code} • {college.name}
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
-              aria-label="Toggle theme"
-              title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            >
-              {dark ? (
-                <Sun className="h-4 w-4 text-[#C4B19F]" />
-              ) : (
-                <Moon className="h-4 w-4 text-[#5F4F45]" />
-              )}
-            </button>
-
-            {/* Notifications Bell Popover */}
-            {user?.collegeId && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen((o) => !o)}
-                  className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] relative cursor-pointer"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-4 w-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-[#3F3530] dark:bg-[#C4B19F] text-[#E5E1D8] dark:text-[#1A191A] text-[10px] font-bold flex items-center justify-center">
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] absolute right-0 mt-2 w-80 rounded-xl shadow-lg p-3 z-40">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
-                      <span className="text-xs font-semibold">
-                        Notifications ({unreadCount} unread)
-                      </span>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => markAllReadMutation.mutate()}
-                          className="text-[11px] text-[#5F4F45] dark:text-[#C4B19F] hover:underline cursor-pointer"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                    </div>
-                    <div className="max-h-72 overflow-y-auto space-y-2">
-                      {notifications.length === 0 ? (
-                        <p className="text-xs text-[var(--text-secondary)] py-4 text-center">
-                          No notifications yet.
-                        </p>
-                      ) : (
-                        notifications.map((n) => (
-                          <div
-                            key={n._id}
-                            onClick={() => {
-                              if (!n.isRead) markReadMutation.mutate(n._id);
-                            }}
-                            className={`p-2.5 rounded-lg border text-xs cursor-pointer transition ${
-                              n.isRead
-                                ? "border-transparent bg-[var(--bg-elevated)]/60 opacity-75"
-                                : "border-[#8E7A6D]/40 bg-[#C4B19F]/15"
-                            }`}
-                          >
-                            <div className="font-medium">{n.title}</div>
-                            <p className="text-[var(--text-secondary)] mt-0.5">
-                              {n.message}
-                            </p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* User Info + Actions */}
-            <div className="flex items-center gap-2 pl-2 border-l border-[var(--border-subtle)]">
-              <div className="hidden sm:block text-right leading-tight">
-                <div className="text-xs font-semibold">{user?.name}</div>
-                <div className="text-[10px] text-[var(--text-muted)]">
-                  {user?.role.replaceAll("_", " ")}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPwModalOpen(true)}
-                className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
-                title="Change Password"
-                aria-label="Change Password"
-              >
-                <KeyRound className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-700 dark:text-rose-400 cursor-pointer"
-                title="Log out"
-                aria-label="Log out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
-          <Outlet />
-        </main>
+        <Link to="/jobs" className="aurora-btn-primary">
+          Browse Eligible Jobs
+        </Link>
       </div>
 
-      <Modal
-        open={pwModalOpen}
-        onClose={() => setPwModalOpen(false)}
-        title="Change Password"
-        subtitle="Updating your password will sign out active sessions."
-        maxWidthClass="max-w-md"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            changePasswordMutation.mutate();
-          }}
-          className="space-y-4"
-        >
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              Current Password
-            </label>
-            <input
-              type="password"
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="aurora-input w-full"
-            />
+      {eligibleJobsQuery.isError && (
+        <div className="rounded-xl p-4 border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300">
+          Your student candidate profile is not linked yet. Contact your placement office to link your profile email ({user?.email}).
+        </div>
+      )}
+
+      {pendingOffers.length > 0 && (
+        <div className="rounded-xl p-4 border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-4">
+          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            You have {pendingOffers.length} pending offer(s) awaiting response.
           </div>
-          <div>
-            <label className="block text-xs font-medium mb-1">
-              New Password (min 8 characters)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="aurora-input w-full"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setPwModalOpen(false)}
-              className="aurora-btn-secondary"
+          <Link to="/offers" className="aurora-btn-primary text-xs py-1.5 px-3">
+            Respond Now
+          </Link>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          label="Eligible Published Jobs"
+          value={eligibleCount}
+          sub={`of ${jobs.length} open jobs`}
+          icon={<Briefcase className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Active Applications"
+          value={applications.length}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Pending Interviews"
+          value={upcomingInterviews.length}
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Offers Received"
+          value={offersQuery.data?.total ?? 0}
+          icon={<Award className="h-4 w-4" />}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Recent Applications</h2>
+            <Link
+              to="/applications"
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={changePasswordMutation.isPending}
-              className="aurora-btn-primary"
-            >
-              {changePasswordMutation.isPending ? "Updating..." : "Update Password"}
-            </button>
+              View all
+            </Link>
           </div>
-        </form>
-      </Modal>
+          {applications.length === 0 ? (
+            <EmptyState
+              icon={Briefcase}
+              title="No applications yet"
+              description="Apply to an eligible drive to track your status here."
+              actionLabel="Browse Jobs"
+              actionTo="/jobs"
+            />
+          ) : (
+            <div className="space-y-2">
+              {applications.slice(0, 5).map((app) => {
+                const job = typeof app.jobId === "object" ? app.jobId : null;
+                const comp = typeof app.companyId === "object" ? app.companyId : null;
+                return (
+                  <div
+                    key={app._id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-[var(--bg-elevated)] text-xs"
+                  >
+                    <div>
+                      <div className="font-medium">{job?.title ?? "Job"}</div>
+                      <div className="text-[var(--text-secondary)]">
+                        {comp?.name ?? ""} • {app.applicationCode}
+                      </div>
+                    </div>
+                    <StatusBadge status={app.status} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Upcoming Interviews</h2>
+            <Link
+              to="/interviews"
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              View all
+            </Link>
+          </div>
+          {upcomingInterviews.length === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="No pending interviews"
+              description="Scheduled interview rounds will appear here automatically."
+            />
+          ) : (
+            <div className="space-y-2">
+              {upcomingInterviews.slice(0, 5).map((iv) => {
+                const job = typeof iv.jobId === "object" ? iv.jobId : null;
+                return (
+                  <div
+                    key={iv._id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-[var(--bg-elevated)] text-xs"
+                  >
+                    <div>
+                      <div className="font-medium">
+                        Round {iv.roundNumber}: {iv.roundType} ({job?.title ?? ""})
+                      </div>
+                      <div className="text-[var(--text-secondary)]">
+                        {new Date(iv.scheduledAt).toLocaleString()} • {iv.mode}
+                      </div>
+                    </div>
+                    <StatusBadge status={iv.result} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StaffDashboard() {
+  const { user } = useAuth();
+
+  const dashQuery = useQuery({
+    queryKey: ["dashboard-summary"],
+    queryFn: () => apiRequest<DashboardSummaryResponse>("/reports/dashboard"),
+  });
+
+  const drivesQuery = useQuery({
+    queryKey: ["recent-drives"],
+    queryFn: () =>
+      apiRequest<PaginatedResponse<DriveEntity>>("/drives?limit=5"),
+  });
+
+  const summary = dashQuery.data?.summary;
+  const branchBreakdown = dashQuery.data?.branchBreakdown ?? [];
+  const stageFunnel = dashQuery.data?.stageFunnel ?? [];
+  const companyBreakdown = dashQuery.data?.companyBreakdown ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {user?.role === "RECRUITER"
+              ? "Recruiter Workspace"
+              : "Placement Analytics Dashboard"}
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Live multi-tenant placement metrics, funnel health, and CTC insights.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link to="/jobs" className="aurora-btn-secondary">
+            Manage Jobs
+          </Link>
+          <Link to="/reports" className="aurora-btn-primary">
+            Reports & CSV
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          label="Candidates (Verified)"
+          value={summary ? `${summary.totalCandidates} (${summary.verifiedCandidates})` : "—"}
+          sub={summary ? `${summary.placedCandidates} placed` : undefined}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Active Companies & Jobs"
+          value={summary ? `${summary.activeCompanies} / ${summary.openJobs}` : "—"}
+          sub="Companies / Published Jobs"
+          icon={<Building2 className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Placement Rate"
+          value={summary ? `${summary.placementRate}%` : "—"}
+          sub={summary ? `${summary.acceptedOffers} accepted offers` : undefined}
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Highest / Avg CTC"
+          value={summary ? `${summary.highestCtc} / ${summary.averageCtc} LPA` : "—"}
+          sub={summary ? `Median: ${summary.medianCtc} LPA` : undefined}
+          icon={<Award className="h-4 w-4" />}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <h2 className="text-sm font-semibold mb-4">Branch-wise Placements</h2>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={branchBreakdown}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#71717A" }} />
+                <YAxis tick={{ fontSize: 11, fill: "#71717A" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1A1A1A",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "#F3F4F6",
+                  }}
+                />
+                <Bar dataKey="total" name="Total" fill="#3F3F46" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="placed" name="Placed" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <h2 className="text-sm font-semibold mb-4">Application Stage Funnel</h2>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <BarChart data={stageFunnel}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="stage" tick={{ fontSize: 10, fill: "#71717A" }} />
+                <YAxis tick={{ fontSize: 11, fill: "#71717A" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1A1A1A",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "#F3F4F6",
+                  }}
+                />
+                <Bar dataKey="count" name="Applications" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <h2 className="text-sm font-semibold mb-3">Top Hiring Companies</h2>
+          {companyBreakdown.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="No offers recorded"
+              description="Accepted student offers grouped by company will appear here."
+            />
+          ) : (
+            <div className="space-y-2">
+              {companyBreakdown.map((item) => (
+                <div
+                  key={item.companyName}
+                  className="flex items-center justify-between p-3 rounded-lg bg-[var(--bg-elevated)] text-xs"
+                >
+                  <span className="font-medium">{item.companyName}</span>
+                  <span className="text-[var(--text-secondary)]">
+                    {item.offers} offer(s) • Avg {item.avgCtc} LPA
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Recent Placement Drives</h2>
+            <Link
+              to="/drives"
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              View all
+            </Link>
+          </div>
+          {(drivesQuery.data?.items ?? []).length === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="No placement drives yet"
+              description="Schedule your first campus drive to start tracking rounds."
+              actionLabel="View Drives"
+              actionTo="/drives"
+            />
+          ) : (
+            <div className="space-y-2">
+              {(drivesQuery.data?.items ?? []).map((d) => (
+                <div
+                  key={d._id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-[var(--bg-elevated)] text-xs"
+                >
+                  <div>
+                    <div className="font-medium">{d.title}</div>
+                    <div className="text-[var(--text-secondary)]">
+                      {d.driveType.replaceAll("_", " ")} •{" "}
+                      {new Date(d.startDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <StatusBadge status={d.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
