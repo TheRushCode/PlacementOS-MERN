@@ -6,7 +6,7 @@ import {
   WithdrawApplicationSchema,
 } from "@placementos/shared";
 import type { Request, Response } from "express";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { AppError } from "../middleware/errorHandler.js";
 import { Application } from "../models/Application.js";
 import { Candidate, type ICandidate } from "../models/Candidate.js";
@@ -67,7 +67,7 @@ export async function applyToJob(req: Request, res: Response): Promise<void> {
     Offer.countDocuments({
       collegeId,
       candidateId: candidate._id,
-      status: { $in: ["ISSUED", "ACCEPTED"] },
+      status: mongoose.trusted({ $in: ["ISSUED", "ACCEPTED"] }),
     }),
     Application.findOne({
       collegeId,
@@ -335,7 +335,7 @@ export async function bulkUpdateApplicationStatus(
     assertValidObjectId(id, "applicationId")
   );
   const applications = await Application.find({
-    _id: { $in: objectIds },
+    _id: mongoose.trusted({ $in: objectIds }),
     collegeId,
   });
 

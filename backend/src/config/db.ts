@@ -3,13 +3,19 @@ import { env } from "./env.js";
 
 let isConnected = false;
 
+mongoose.set("sanitizeFilter", true);
+
 export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<void> {
   if (isConnected || mongoose.connection.readyState === 1) {
     isConnected = true;
     return;
   }
 
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, {
+    maxPoolSize: 15,
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 20000,
+  });
   isConnected = true;
 }
 

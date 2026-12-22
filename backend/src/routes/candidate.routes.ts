@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import {
   addCandidateSkill,
   bulkImportCandidates,
@@ -39,6 +39,7 @@ candidateRouter.post(
 );
 candidateRouter.post(
   "/bulk-import",
+  express.json({ limit: "2mb" }),
   requireRoles("SUPER_ADMIN", "COLLEGE_ADMIN", "PLACEMENT_OFFICER", "DEPARTMENT_STAFF"),
   asyncHandler(bulkImportCandidates)
 );

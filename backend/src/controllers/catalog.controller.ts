@@ -10,8 +10,10 @@ import { Qualification } from "../models/Qualification.js";
 import { Skill } from "../models/Skill.js";
 import {
   assertValidObjectId,
+  escapeRegex,
   isMongoDuplicateError,
   resolveTenantObjectId,
+  trustedRegex,
 } from "../utils/http.js";
 
 export async function listQualifications(
@@ -27,13 +29,17 @@ export async function listQualifications(
     filter.isActive = true;
   }
   if (search) {
+    const safeSearch = escapeRegex(search);
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { code: { $regex: search, $options: "i" } },
+      { name: trustedRegex(safeSearch) },
+      { code: trustedRegex(safeSearch) },
     ];
   }
 
-  const items = await Qualification.find(filter).sort({ name: 1 }).lean();
+  const items = await Qualification.find(filter)
+    .sort({ name: 1 })
+    .limit(500)
+    .lean();
   res.status(200).json({ items, total: items.length });
 }
 
@@ -110,13 +116,13 @@ export async function listSkills(req: Request, res: Response): Promise<void> {
     filter.isActive = true;
   }
   if (category) {
-    filter.category = { $regex: category, $options: "i" };
+    filter.category = trustedRegex(escapeRegex(category));
   }
   if (search) {
-    filter.name = { $regex: search, $options: "i" };
+    filter.name = trustedRegex(escapeRegex(search));
   }
 
-  const items = await Skill.find(filter).sort({ name: 1 }).lean();
+  const items = await Skill.find(filter).sort({ name: 1 }).limit(500).lean();
   res.status(200).json({ items, total: items.length });
 }
 

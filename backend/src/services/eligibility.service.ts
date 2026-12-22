@@ -386,7 +386,7 @@ export async function getEligibleCandidatesForJob(
   job: IJob
 ): Promise<Array<{ candidate: ICandidate; result: EligibilityResult }>> {
   const [candidates, college] = await Promise.all([
-    Candidate.find({ collegeId, isActive: true }).lean(),
+    Candidate.find({ collegeId, isActive: true }).limit(5000).lean(),
     College.findById(collegeId).select("placementPolicy").lean(),
   ]);
 
@@ -413,6 +413,7 @@ export async function getEligibleJobsForCandidate(
       .populate("companyId", "name companyCode industry location tier")
       .populate("requiredSkills.skillId", "name category")
       .sort({ applicationDeadline: 1 })
+      .limit(500)
       .lean(),
     College.findById(collegeId).select("placementPolicy").lean(),
   ]);

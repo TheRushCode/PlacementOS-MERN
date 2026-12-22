@@ -9,6 +9,7 @@ import { Application } from "../models/Application.js";
 import { Candidate } from "../models/Candidate.js";
 import { InterviewRound } from "../models/InterviewRound.js";
 import { Job } from "../models/Job.js";
+import { User } from "../models/User.js";
 import { recordAudit } from "../services/audit.service.js";
 import { notifyUser } from "../services/notification.service.js";
 import {
@@ -122,6 +123,30 @@ export async function listInterviews(
   const { page, limit, skip } = parsePagination(req.query);
 
   const filter: Record<string, unknown> = { collegeId };
+
+  if (req.user?.role === "STUDENT") {
+    const user = await User.findById(req.user.userId).select("email").lean();
+    const ownCandidate = await Candidate.findOne({
+      collegeId,
+      $or: [
+        { userId: new Types.ObjectId(req.user.userId) },
+        ...(user?.email ? [{ email: user.email }] : []),
+      ],
+    })
+      .select("_id")
+      .lean();
+    if (!ownCandidate) {
+      res.status(200).json({ items: [], total: 0, page, limit });
+      return;
+    }
+    filter.candidateId = ownCandidate._id;
+  } else if (
+    typeof req.query.candidateId === "string" &&
+    Types.ObjectId.isValid(req.query.candidateId)
+  ) {
+    filter.candidateId = new Types.ObjectId(req.query.candidateId);
+  }
+
   if (
     typeof req.query.applicationId === "string" &&
     Types.ObjectId.isValid(req.query.applicationId)
@@ -133,12 +158,6 @@ export async function listInterviews(
     Types.ObjectId.isValid(req.query.jobId)
   ) {
     filter.jobId = new Types.ObjectId(req.query.jobId);
-  }
-  if (
-    typeof req.query.candidateId === "string" &&
-    Types.ObjectId.isValid(req.query.candidateId)
-  ) {
-    filter.candidateId = new Types.ObjectId(req.query.candidateId);
   }
   if (typeof req.query.result === "string" && req.query.result.trim()) {
     filter.result = req.query.result.trim().toUpperCase();

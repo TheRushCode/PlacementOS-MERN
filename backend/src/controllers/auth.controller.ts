@@ -10,6 +10,7 @@ import {
 } from "@placementos/shared";
 import bcrypt from "bcryptjs";
 import type { Request, Response } from "express";
+import { env } from "../config/env.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { College } from "../models/College.js";
 import { OtpToken, type OtpPurpose } from "../models/OtpToken.js";
@@ -29,6 +30,46 @@ import {
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const REFRESH_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+const BCRYPT_ROUNDS = 12;
+
+function assertValidOrigin(req: Request): void {
+  const allowedOrigins = env.CORS_ORIGIN.split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  let requestOrigin: string | null = null;
+  if (typeof req.headers.origin === "string" && req.headers.origin.trim()) {
+    requestOrigin = req.headers.origin.trim();
+  } else if (
+    typeof req.headers.referer === "string" &&
+    req.headers.referer.trim()
+  ) {
+    try {
+      requestOrigin = new URL(req.headers.referer).origin;
+    } catch {
+      throw new AppError(403, "Invalid Referer header.", "CSRF_ORIGIN_INVALID");
+    }
+  }
+
+  if (!requestOrigin) {
+    if (env.NODE_ENV === "production") {
+      throw new AppError(
+        403,
+        "Origin header is required for cookie-authenticated requests.",
+        "CSRF_ORIGIN_INVALID"
+      );
+    }
+    return;
+  }
+
+  if (!allowedOrigins.includes(requestOrigin)) {
+    throw new AppError(
+      403,
+      "Request origin is not in the allowed CORS_ORIGIN list.",
+      "CSRF_ORIGIN_INVALID"
+    );
+  }
+}
 
 function sanitizeUser(user: IUser) {
   return {
@@ -49,7 +90,7 @@ async function createAndSendOtp(
 ): Promise<void> {
   await OtpToken.deleteMany({ email: user.email, purpose });
   const otp = String(crypto.randomInt(100000, 1000000));
-  const otpHash = await bcrypt.hash(otp, 10);
+  const otpHash = await bcrypt.hash(otp, BCRYPT_ROUNDS);
 
   await OtpToken.create({
     userId: user._id,
@@ -71,10 +112,10 @@ async function createAndSendOtp(
 export async function register(req: Request, res: Response): Promise<void> {
   const input = RegisterSchema.parse(req.body);
 
-  if (input.role === "SUPER_ADMIN") {
+  if (input.role && input.role !== "STUDENT") {
     throw new AppError(
       403,
-      "SUPER_ADMIN accounts cannot be self-registered.",
+      "Public registration is restricted to STUDENT accounts.",
       "FORBIDDEN_ROLE"
     );
   }
@@ -98,12 +139,12 @@ export async function register(req: Request, res: Response): Promise<void> {
     );
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 10);
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   const user = await User.create({
     name: input.name,
     email: input.email,
     passwordHash,
-    role: input.role,
+    role: "STUDENT",
     collegeId: college._id,
     isEmailVerified: false,
     isActive: true,
@@ -267,6 +308,7 @@ export async function login(req: Request, res: Response): Promise<void> {
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {
+  assertValidOrigin(req);
   const cookieToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
   const bodyToken =
     req.body && typeof req.body === "object"
@@ -336,6 +378,7 @@ export async function refresh(req: Request, res: Response): Promise<void> {
 }
 
 export async function logout(req: Request, res: Response): Promise<void> {
+  assertValidOrigin(req);
   const cookieToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
   const bodyToken =
     req.body && typeof req.body === "object"
@@ -439,7 +482,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
     throw new AppError(404, "User account not found.", "USER_NOT_FOUND");
   }
 
-  user.passwordHash = await bcrypt.hash(input.newPassword, 10);
+  user.passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS);
   user.refreshTokens = [];
   await user.save();
   await OtpToken.deleteOne({ _id: tokenDoc._id });
@@ -474,7 +517,7 @@ export async function changePassword(req: Request, res: Response): Promise<void>
     throw new AppError(400, "Current password is incorrect.", "INVALID_PASSWORD");
   }
 
-  user.passwordHash = await bcrypt.hash(input.newPassword, 10);
+  user.passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS);
   user.refreshTokens = [];
   await user.save();
 

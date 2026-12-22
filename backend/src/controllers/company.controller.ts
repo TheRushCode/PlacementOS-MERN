@@ -12,9 +12,11 @@ import { Company } from "../models/Company.js";
 import { recordAudit } from "../services/audit.service.js";
 import {
   assertValidObjectId,
+  escapeRegex,
   isMongoDuplicateError,
   parsePagination,
   resolveTenantObjectId,
+  trustedRegex,
 } from "../utils/http.js";
 
 function generateCompanyCode(): string {
@@ -31,11 +33,12 @@ export async function listCompanies(
   const filter: Record<string, unknown> = { collegeId };
   const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   if (search) {
+    const safeSearch = escapeRegex(search);
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { companyCode: { $regex: search, $options: "i" } },
-      { industry: { $regex: search, $options: "i" } },
-      { location: { $regex: search, $options: "i" } },
+      { name: trustedRegex(safeSearch) },
+      { companyCode: trustedRegex(safeSearch) },
+      { industry: trustedRegex(safeSearch) },
+      { location: trustedRegex(safeSearch) },
     ];
   }
   if (req.query.isActive === "true" || req.query.isActive === "false") {

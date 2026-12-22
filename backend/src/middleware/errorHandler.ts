@@ -1,5 +1,7 @@
+import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
+import { env } from "../config/env.js";
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -22,7 +24,7 @@ export function notFoundHandler(_req: Request, res: Response): void {
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
@@ -43,11 +45,26 @@ export function errorHandler(
     return;
   }
 
+  const requestId =
+    (typeof req.headers["x-request-id"] === "string" &&
+      req.headers["x-request-id"].slice(0, 64)) ||
+    crypto.randomUUID();
+
+  if (env.NODE_ENV !== "test") {
+    const safeMsg = err instanceof Error ? err.message : "Unknown error";
+    console.error(`[${requestId}] ${req.method} ${req.originalUrl}: ${safeMsg}`);
+  }
+
   const message =
-    err instanceof Error ? err.message : "An unexpected internal error occurred.";
+    env.NODE_ENV === "production"
+      ? "Internal server error."
+      : err instanceof Error
+        ? err.message
+        : "An unexpected internal error occurred.";
 
   res.status(500).json({
     error: "INTERNAL_SERVER_ERROR",
     message,
+    requestId,
   });
 }

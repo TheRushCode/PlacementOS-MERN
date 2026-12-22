@@ -5,7 +5,7 @@ import {
   UpdateJobSkillsSchema,
 } from "@placementos/shared";
 import type { Request, Response } from "express";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { AppError } from "../middleware/errorHandler.js";
 import { Candidate } from "../models/Candidate.js";
 import { College } from "../models/College.js";
@@ -20,9 +20,11 @@ import {
 } from "../services/eligibility.service.js";
 import {
   assertValidObjectId,
+  escapeRegex,
   isMongoDuplicateError,
   parsePagination,
   resolveTenantObjectId,
+  trustedRegex,
 } from "../utils/http.js";
 
 function generateJobCode(): string {
@@ -121,20 +123,18 @@ export async function listJobs(req: Request, res: Response): Promise<void> {
     filter.jobType = req.query.jobType.trim().toUpperCase();
   }
   if (typeof req.query.branch === "string" && req.query.branch.trim()) {
+    const safeBranch = escapeRegex(req.query.branch);
     filter.$or = [
-      { "eligibilityCriteria.allowedBranches": { $size: 0 } },
+      { "eligibilityCriteria.allowedBranches": mongoose.trusted({ $size: 0 }) },
       {
-        "eligibilityCriteria.allowedBranches": {
-          $regex: `^${req.query.branch.trim()}$`,
-          $options: "i",
-        },
+        "eligibilityCriteria.allowedBranches": trustedRegex(`^${safeBranch}$`),
       },
     ];
   }
   if (req.query.minCtc !== undefined) {
     const minCtc = Number(req.query.minCtc);
     if (Number.isFinite(minCtc)) {
-      filter.ctcMax = { $gte: minCtc };
+      filter.ctcMax = mongoose.trusted({ $gte: minCtc });
     }
   }
   const keyword =
@@ -144,7 +144,7 @@ export async function listJobs(req: Request, res: Response): Promise<void> {
         ? req.query.search.trim()
         : "";
   if (keyword) {
-    filter.title = { $regex: keyword, $options: "i" };
+    filter.title = trustedRegex(escapeRegex(keyword));
   }
 
   const [items, total] = await Promise.all([
@@ -418,6 +418,16 @@ export async function checkJobEligibilityForCandidate(
   }
   if (!candidate) {
     throw new AppError(404, "Candidate not found.", "CANDIDATE_NOT_FOUND");
+  }
+
+  if (req.user?.role === "STUDENT") {
+    const user = await User.findById(req.user.userId).select("email").lean();
+    const ownsCandidate =
+      candidate.userId?.toString() === req.user.userId ||
+      (Boolean(user?.email) && candidate.email === user?.email);
+    if (!ownsCandidate) {
+      throw new AppError(403, "Access denied.", "FORBIDDEN");
+    }
   }
 
   const result = evaluateCandidateEligibility(candidate, job, {
