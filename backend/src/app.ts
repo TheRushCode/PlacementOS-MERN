@@ -1,10 +1,11 @@
+import net from "node:net";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { env } from "./config/env.js";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { AppError, errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { applicationRouter } from "./routes/application.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { candidateRouter } from "./routes/candidate.routes.js";
@@ -19,6 +20,8 @@ import { offerRouter } from "./routes/offer.routes.js";
 import { qualificationRouter } from "./routes/qualification.routes.js";
 import { reportRouter } from "./routes/report.routes.js";
 import { skillRouter } from "./routes/skill.routes.js";
+import { verifyAccessToken } from "./services/jwt.service.js";
+import { hasUnsafeQueryKeys } from "./utils/http.js";
 
 function sanitizeObject(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -35,6 +38,23 @@ function sanitizeObject(value: unknown): unknown {
     return clean;
   }
   return value;
+}
+
+function getRateLimitKey(req: express.Request): string {
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith("Bearer ")) {
+    try {
+      const payload = verifyAccessToken(authHeader.slice(7).trim());
+      return `user:${payload.userId}`;
+    } catch {
+      // Fall back to IP key on invalid/expired token
+    }
+  }
+  const rawIp = req.ip ?? "127.0.0.1";
+  if (net.isIPv6(rawIp)) {
+    return `ip6:${rawIp.split(":").slice(0, 4).join(":")}`;
+  }
+  return `ip4:${rawIp}`;
 }
 
 export function createApp(
@@ -54,16 +74,22 @@ export function createApp(
     rateLimit({
       windowMs: 15 * 60 * 1000,
       max: env.NODE_ENV === "test" ? 10_000 : 300,
+      keyGenerator: getRateLimitKey,
       standardHeaders: true,
       legacyHeaders: false,
     })
   );
-  app.use(express.json({ limit: "2mb" }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use("/api/v1/candidates/bulk-import", express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ extended: true, limit: "100kb" }));
   app.use(cookieParser());
   app.use((req, _res, next) => {
     if (req.body && typeof req.body === "object") {
       req.body = sanitizeObject(req.body);
+    }
+    if (hasUnsafeQueryKeys(req.query)) {
+      next(new AppError(400, "Invalid query parameter.", "INVALID_QUERY"));
+      return;
     }
     next();
   });

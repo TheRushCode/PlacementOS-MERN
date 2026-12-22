@@ -50,7 +50,7 @@ export async function sendOtpEmail({
     </div>
   `;
 
-  if (!env.BREVO_API_KEY) {
+  if (!env.BREVO_API_KEY || env.NODE_ENV === "test") {
     if (env.NODE_ENV === "test") {
       testOutbox.push({ to, subject, otp, purpose, sentAt: new Date() });
     } else {
@@ -63,6 +63,7 @@ export async function sendOtpEmail({
 
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: {
       "Content-Type": "application/json",
       "api-key": env.BREVO_API_KEY,
@@ -97,7 +98,7 @@ export async function sendNotificationEmail({
   subject,
   message,
 }: SendNotificationEmailParams): Promise<void> {
-  if (!env.BREVO_API_KEY) {
+  if (!env.BREVO_API_KEY || env.NODE_ENV === "test") {
     if (env.NODE_ENV !== "test") {
       console.info(`[Brevo Notification Mock] To: ${to} | ${subject}: ${message}`);
     }
@@ -106,6 +107,7 @@ export async function sendNotificationEmail({
 
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
+    signal: AbortSignal.timeout(8000),
     headers: {
       "Content-Type": "application/json",
       "api-key": env.BREVO_API_KEY,

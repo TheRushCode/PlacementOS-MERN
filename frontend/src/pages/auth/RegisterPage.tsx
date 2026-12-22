@@ -1,11 +1,8 @@
-import { USER_ROLES, type UserRole } from "@placementos/shared";
 import { motion } from "framer-motion";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../../components/ui/Toast";
 import { apiRequest } from "../../services/api";
-
-const PUBLIC_ROLES = USER_ROLES.filter((r) => r !== "SUPER_ADMIN");
 
 export function RegisterPage() {
   const { pushToast } = useToast();
@@ -15,7 +12,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [collegeCode, setCollegeCode] = useState("");
-  const [role, setRole] = useState<UserRole>("STUDENT");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -26,10 +22,10 @@ export function RegisterPage() {
     try {
       await apiRequest("/auth/register", {
         method: "POST",
-        body: JSON.stringify({ name, email, password, collegeCode, role }),
+        body: JSON.stringify({ name, email, password, collegeCode }),
         skipAuthRefresh: true,
       });
-      pushToast("success", "Account created! Enter the 6-digit OTP sent to your email.");
+      pushToast("success", "Student account created! Enter the 6-digit OTP sent to your email.");
       navigate(`/verify-otp?email=${encodeURIComponent(email)}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Registration failed.");
@@ -45,9 +41,9 @@ export function RegisterPage() {
         animate={{ opacity: 1, y: 0 }}
         className="aurora-glass w-full max-w-md rounded-2xl p-8 shadow-2xl"
       >
-        <h1 className="text-xl font-semibold mb-1">Create Account</h1>
+        <h1 className="text-xl font-semibold mb-1">Student Registration</h1>
         <p className="text-xs text-[var(--text-secondary)] mb-5">
-          Join your institution&apos;s PlacementOS workspace.
+          Join your institution&apos;s PlacementOS student workspace. Staff and recruiter accounts are provisioned by your college administrator.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -72,32 +68,16 @@ export function RegisterPage() {
               className="aurora-input w-full"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium mb-1">College Code</label>
-              <input
-                type="text"
-                required
-                value={collegeCode}
-                onChange={(e) => setCollegeCode(e.target.value.toUpperCase())}
-                placeholder="ALPHA"
-                className="aurora-input w-full uppercase"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">Role</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-                className="aurora-input w-full"
-              >
-                {PUBLIC_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r.replaceAll("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">College Code</label>
+            <input
+              type="text"
+              required
+              value={collegeCode}
+              onChange={(e) => setCollegeCode(e.target.value.toUpperCase())}
+              placeholder="ALPHA"
+              className="aurora-input w-full uppercase"
+            />
           </div>
           <div>
             <label className="block text-xs font-medium mb-1">
@@ -124,7 +104,7 @@ export function RegisterPage() {
             disabled={submitting}
             className="aurora-btn-primary w-full py-2.5"
           >
-            {submitting ? "Creating account..." : "Register"}
+            {submitting ? "Creating account..." : "Register as Student"}
           </button>
         </form>
 

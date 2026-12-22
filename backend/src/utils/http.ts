@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { AppError } from "../middleware/errorHandler.js";
 
 export function asyncHandler(
@@ -42,6 +42,37 @@ export function parsePagination(query: Request["query"]): {
       ? Math.min(100, Math.floor(rawLimit))
       : 25;
   return { page, limit, skip: (page - 1) * limit };
+}
+
+export function escapeRegex(raw: string, maxLength = 100): string {
+  const trimmed = raw.trim().slice(0, maxLength);
+  return trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function trustedRegex(pattern: string, options = "i") {
+  return mongoose.trusted({ $regex: pattern, $options: options });
+}
+
+export function hasUnsafeQueryKeys(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeQueryKeys);
+  }
+  if (value !== null && typeof value === "object") {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (
+        k.startsWith("$") ||
+        k.includes(".") ||
+        k === "__proto__" ||
+        k === "constructor"
+      ) {
+        return true;
+      }
+      if (hasUnsafeQueryKeys(v)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export function isMongoDuplicateError(err: unknown): boolean {

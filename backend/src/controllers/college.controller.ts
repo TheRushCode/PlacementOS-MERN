@@ -31,7 +31,7 @@ export async function listColleges(req: Request, res: Response): Promise<void> {
   }
 
   if (req.user.role === "SUPER_ADMIN") {
-    const colleges = await College.find().sort({ createdAt: -1 }).lean();
+    const colleges = await College.find().sort({ createdAt: -1 }).limit(500).lean();
     res.status(200).json({ items: colleges, total: colleges.length });
     return;
   }

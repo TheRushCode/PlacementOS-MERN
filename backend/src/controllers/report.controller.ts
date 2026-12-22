@@ -5,7 +5,7 @@ import {
   type ReportId,
 } from "@placementos/shared";
 import type { Request, Response } from "express";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { AppError } from "../middleware/errorHandler.js";
 import { Application } from "../models/Application.js";
 import { Candidate } from "../models/Candidate.js";
@@ -13,7 +13,7 @@ import { Company } from "../models/Company.js";
 import { InterviewRound } from "../models/InterviewRound.js";
 import { Job } from "../models/Job.js";
 import { Offer } from "../models/Offer.js";
-import { resolveTenantObjectId } from "../utils/http.js";
+import { escapeRegex, resolveTenantObjectId, trustedRegex } from "../utils/http.js";
 
 function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -78,12 +78,14 @@ export async function getDashboardSummary(
     Application.countDocuments({ collegeId }),
     Offer.find({ collegeId, status: "ACCEPTED" })
       .populate("companyId", "name")
+      .limit(5000)
       .lean(),
     Offer.countDocuments({ collegeId }),
     Candidate.find({ collegeId, isActive: true })
       .select("branch placementStatus")
+      .limit(5000)
       .lean(),
-    Application.find({ collegeId }).select("status").lean(),
+    Application.find({ collegeId }).select("status").limit(5000).lean(),
   ]);
 
   const ctcs = acceptedOffers.map((o) => o.ctc).filter((c) => Number.isFinite(c));
@@ -188,13 +190,20 @@ export async function runReport(req: Request, res: Response): Promise<void> {
     case "TECHNOLOGY_CANDIDATES": {
       const q: Record<string, unknown> = { collegeId, isActive: true };
       if (filter.technology) {
-        q.primaryTechnology = { $regex: filter.technology, $options: "i" };
+        q.primaryTechnology = trustedRegex(escapeRegex(filter.technology));
       }
       if (filter.graduationYear) q.passingYear = filter.graduationYear;
-      if (filter.branch) q.branch = { $regex: filter.branch, $options: "i" };
-      if (Object.keys(dateRange).length > 0) q.createdAt = dateRange;
+      if (filter.branch) {
+        q.branch = trustedRegex(escapeRegex(filter.branch));
+      }
+      if (Object.keys(dateRange).length > 0) {
+        q.createdAt = mongoose.trusted(dateRange);
+      }
 
-      const items = await Candidate.find(q).sort({ createdAt: -1 }).lean();
+      const items = await Candidate.find(q)
+        .sort({ createdAt: -1 })
+        .limit(5000)
+        .lean();
       columns = [
         "Candidate Code",
         "Full Name",
