@@ -239,14 +239,14 @@ function StudentDashboard() {
       </div>
 
       {eligibleJobsQuery.isError && (
-        <div className="rounded-xl p-4 border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300">
+        <div className="rounded-xl p-4 border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300">
           Your student candidate profile is not linked yet. Contact your placement office to link your profile email ({user?.email}).
         </div>
       )}
 
       {pendingOffers.length > 0 && (
         <div className="rounded-xl p-4 border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-4">
-          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <div className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
             You have {pendingOffers.length} pending offer(s) awaiting response.
           </div>
           <Link to="/offers" className="aurora-btn-primary text-xs py-1.5 px-3">
@@ -285,7 +285,7 @@ function StudentDashboard() {
             <h2 className="text-sm font-semibold">Recent Applications</h2>
             <Link
               to="/applications"
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs font-medium text-[#5F4F45] dark:text-[#C4B19F] hover:underline"
             >
               View all
             </Link>
@@ -327,7 +327,7 @@ function StudentDashboard() {
             <h2 className="text-sm font-semibold">Upcoming Interviews</h2>
             <Link
               to="/interviews"
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs font-medium text-[#5F4F45] dark:text-[#C4B19F] hover:underline"
             >
               View all
             </Link>
@@ -442,20 +442,20 @@ function StaffDashboard() {
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={branchBreakdown}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#71717a" }} />
-                <YAxis tick={{ fontSize: 11, fill: "#71717a" }} allowDecimals={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(142,122,109,0.2)" />
+                <XAxis dataKey="branch" tick={{ fontSize: 11, fill: "#8E7A6D" }} />
+                <YAxis tick={{ fontSize: 11, fill: "#8E7A6D" }} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#18181b",
-                    border: "1px solid rgba(255,255,255,0.1)",
+                    backgroundColor: "#1A191A",
+                    border: "1px solid rgba(196,177,159,0.2)",
                     borderRadius: "8px",
                     fontSize: "12px",
-                    color: "#fafafa",
+                    color: "#E5E1D8",
                   }}
                 />
-                <Bar dataKey="total" name="Total" fill="#64748b" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="placed" name="Placed" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="total" name="Total" fill="#8E7A6D" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="placed" name="Placed" fill="#3F3530" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -466,19 +466,19 @@ function StaffDashboard() {
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={stageFunnel}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis dataKey="stage" tick={{ fontSize: 10, fill: "#71717a" }} />
-                <YAxis tick={{ fontSize: 11, fill: "#71717a" }} allowDecimals={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(142,122,109,0.2)" />
+                <XAxis dataKey="stage" tick={{ fontSize: 10, fill: "#8E7A6D" }} />
+                <YAxis tick={{ fontSize: 11, fill: "#8E7A6D" }} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#18181b",
-                    border: "1px solid rgba(255,255,255,0.1)",
+                    backgroundColor: "#1A191A",
+                    border: "1px solid rgba(196,177,159,0.2)",
                     borderRadius: "8px",
                     fontSize: "12px",
-                    color: "#fafafa",
+                    color: "#E5E1D8",
                   }}
                 />
-                <Bar dataKey="count" name="Applications" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Applications" fill="#5F4F45" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -516,7 +516,7 @@ function StaffDashboard() {
             <h2 className="text-sm font-semibold">Recent Placement Drives</h2>
             <Link
               to="/drives"
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-xs font-medium text-[#5F4F45] dark:text-[#C4B19F] hover:underline"
             >
               View all
             </Link>

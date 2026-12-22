@@ -232,8 +232,8 @@ export function AppShell() {
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2 text-sm transition-colors ${
               isActive
-                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border-l-2 border-blue-600 rounded-r-md rounded-l-none"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60 rounded-md"
+                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border-l-2 border-[#5F4F45] dark:border-[#C4B19F] rounded-r-md rounded-l-none"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/40 rounded-md"
             }`
           }
           title={collapsed ? item.label : undefined}
@@ -255,7 +255,7 @@ export function AppShell() {
       >
         <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 dark:bg-blue-600 flex items-center justify-center text-white shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-[#1A191A] dark:bg-[#C4B19F] text-[#E5E1D8] dark:text-[#1A191A] flex items-center justify-center shrink-0">
               <ShieldCheck className="h-4 w-4" />
             </div>
             {!collapsed && (
@@ -267,7 +267,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-1 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] cursor-pointer"
+            className="p-1 rounded-md hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
             aria-label="Toggle sidebar"
           >
             {collapsed ? (
@@ -304,7 +304,7 @@ export function AppShell() {
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="p-1 rounded-md hover:bg-[var(--bg-hover)] cursor-pointer"
+                  className="p-1 rounded-md hover:bg-[var(--bg-hover)]/50 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -322,7 +322,7 @@ export function AppShell() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-hover)]/50 cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -357,14 +357,14 @@ export function AppShell() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] cursor-pointer"
+              className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
               aria-label="Toggle theme"
               title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {dark ? (
-                <Sun className="h-4 w-4 text-amber-400" />
+                <Sun className="h-4 w-4 text-[#C4B19F]" />
               ) : (
-                <Moon className="h-4 w-4 text-slate-700" />
+                <Moon className="h-4 w-4 text-[#5F4F45]" />
               )}
             </button>
 
@@ -374,12 +374,12 @@ export function AppShell() {
                 <button
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
-                  className="p-2 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] relative cursor-pointer"
+                  className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] relative cursor-pointer"
                   aria-label="Notifications"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-[#3F3530] dark:bg-[#C4B19F] text-[#E5E1D8] dark:text-[#1A191A] text-[10px] font-bold flex items-center justify-center">
                       {unreadCount > 9 ? "9+" : unreadCount}
                     </span>
                   )}
@@ -395,7 +395,7 @@ export function AppShell() {
                         <button
                           type="button"
                           onClick={() => markAllReadMutation.mutate()}
-                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                          className="text-[11px] text-[#5F4F45] dark:text-[#C4B19F] hover:underline cursor-pointer"
                         >
                           Mark all read
                         </button>
@@ -416,7 +416,7 @@ export function AppShell() {
                             className={`p-2.5 rounded-lg border text-xs cursor-pointer transition ${
                               n.isRead
                                 ? "border-transparent bg-[var(--bg-elevated)]/60 opacity-75"
-                                : "border-blue-500/25 bg-blue-500/5"
+                                : "border-[#8E7A6D]/40 bg-[#C4B19F]/15"
                             }`}
                           >
                             <div className="font-medium">{n.title}</div>
@@ -443,7 +443,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setPwModalOpen(true)}
-                className="p-2 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] cursor-pointer"
+                className="p-2 rounded-lg hover:bg-[var(--bg-hover)]/50 text-[var(--text-secondary)] cursor-pointer"
                 title="Change Password"
                 aria-label="Change Password"
               >
@@ -452,7 +452,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-700 dark:text-rose-400 cursor-pointer"
                 title="Log out"
                 aria-label="Log out"
               >

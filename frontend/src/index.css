@@ -2,31 +2,31 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-hover: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --accent-blue: #2563eb;
-  --input-bg: #ffffff;
+  --bg-canvas: #E5E1D8;        /* Heron Plume */
+  --bg-surface: #FFFFFF;       /* Clean crisp cards */
+  --bg-elevated: #DED9CE;      /* Soft warm sand */
+  --bg-hover: #C4B19F;         /* Frontier Fort */
+  --text-primary: #1A191A;     /* Eerie Black */
+  --text-secondary: #5F4F45;   /* Black Walnut */
+  --text-muted: #8E7A6D;       /* Miami Spice */
+  --border-subtle: rgba(63, 53, 48, 0.14);
+  --border-strong: rgba(63, 53, 48, 0.25);
+  --accent-blue: #5F4F45;      /* Black Walnut */
+  --input-bg: #FFFFFF;
 }
 
 .dark {
-  --bg-canvas: #09090b;
-  --bg-surface: #121215;
-  --bg-elevated: #18181b;
-  --bg-hover: #27272a;
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --accent-blue: #3b82f6;
-  --input-bg: #09090b;
+  --bg-canvas: #1A191A;        /* Eerie Black */
+  --bg-surface: #24201E;       /* Deep warm charcoal */
+  --bg-elevated: #3F3530;      /* Blackest Brown */
+  --bg-hover: #5F4F45;         /* Black Walnut */
+  --text-primary: #E5E1D8;     /* Heron Plume */
+  --text-secondary: #C4B19F;   /* Frontier Fort */
+  --text-muted: #8E7A6D;       /* Miami Spice */
+  --border-subtle: rgba(196, 177, 159, 0.15);
+  --border-strong: rgba(196, 177, 159, 0.28);
+  --accent-blue: #C4B19F;      /* Frontier Fort */
+  --input-bg: #1A191A;
 }
 
 body {
@@ -55,12 +55,12 @@ body {
 
 .aurora-input:focus {
   border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 0 0 2px rgba(142, 122, 109, 0.25);
 }
 
 .aurora-btn-primary {
-  background-color: #0f172a;
-  color: #ffffff;
+  background-color: #1A191A;
+  color: #E5E1D8;
   font-weight: 500;
   border-radius: 0.5rem;
   padding: 0.5rem 1rem;
@@ -70,15 +70,16 @@ body {
 }
 
 .aurora-btn-primary:hover:not(:disabled) {
-  background-color: #1e293b;
+  background-color: #3F3530;
 }
 
 .dark .aurora-btn-primary {
-  background-color: #2563eb;
+  background-color: #C4B19F;
+  color: #1A191A;
 }
 
 .dark .aurora-btn-primary:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  background-color: #E5E1D8;
 }
 
 .aurora-btn-primary:disabled {
