@@ -1,6 +1,7 @@
 import { CheckCircle2, Moon, ShieldCheck, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "../../store/auth";
+import { InteractiveDotGrid } from "./InteractiveDotGrid";
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   const { dark, toggleTheme } = useAuth();
@@ -9,15 +10,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg-canvas)] text-[var(--text-primary)] relative overflow-hidden">
       {/* Left Brand Panel (Desktop only) */}
       <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-slate-100 dark:bg-[#09090b] text-slate-900 dark:text-zinc-100 border-r border-slate-200 dark:border-white/10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-40 dark:opacity-20"
-          style={{
-            backgroundImage:
-              "radial-gradient(currentColor 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
+        {/* Interactive Canvas Dots (static div hata kar ye lagaya) */}
+        <InteractiveDotGrid dark={dark} />
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
