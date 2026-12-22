@@ -42,7 +42,7 @@ body {
   border: 1px solid var(--border-subtle);
 }
 
-.aurora-input {
+/* .aurora-input {
   background-color: var(--input-bg);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
@@ -51,7 +51,7 @@ body {
   font-size: 0.875rem;
   outline: none;
   transition: border-color 150ms ease, box-shadow 150ms ease;
-}
+} */
 
 .aurora-input:focus {
   border-color: var(--border-strong);
