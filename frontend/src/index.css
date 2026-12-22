@@ -102,3 +102,16 @@ body {
 .aurora-btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-hover);
 }
+
+@layer components {
+  .aurora-input {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+}
