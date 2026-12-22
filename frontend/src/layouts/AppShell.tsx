@@ -218,17 +218,22 @@ export function AppShell() {
   const notifications = notificationsQuery.data?.items ?? [];
 
   const renderNavLinks = (onClick?: () => void) => (
-    <nav className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto">
+    <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto">
+      {!collapsed && (
+        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          Workspace
+        </p>
+      )}
       {visibleNav.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
           onClick={onClick}
           className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            `flex items-center gap-3 px-3 py-2 text-sm transition-colors ${
               isActive
-                ? "bg-gradient-to-r from-blue-600/20 to-purple-600/20 text-blue-400 border border-blue-500/30"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium border-l-2 border-blue-600 rounded-r-md rounded-l-none"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60 rounded-md"
             }`
           }
           title={collapsed ? item.label : undefined}
@@ -242,25 +247,15 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Subtle Aurora Backdrop */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 opacity-30"
-        style={{
-          background:
-            "radial-gradient(circle at 12% 8%, rgba(59,130,246,0.22), transparent 38%), radial-gradient(circle at 88% 12%, rgba(139,92,246,0.18), transparent 38%)",
-        }}
-      />
-
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col aurora-glass border-r border-[var(--border-subtle)] z-20 transition-all duration-200 ${
+        className={`hidden lg:flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] z-20 transition-all duration-200 ${
           collapsed ? "w-16" : "w-60"
         }`}
       >
         <div className="h-14 px-3.5 flex items-center justify-between border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-white shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-slate-900 dark:bg-blue-600 flex items-center justify-center text-white shrink-0">
               <ShieldCheck className="h-4 w-4" />
             </div>
             {!collapsed && (
@@ -295,14 +290,14 @@ export function AppShell() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             />
             <motion.aside
               initial={{ x: -260 }}
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ duration: 0.2 }}
-              className="aurora-glass relative z-10 w-64 h-full flex flex-col"
+              className="bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] relative z-10 w-64 h-full flex flex-col"
             >
               <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
                 <span className="font-semibold text-sm">PlacementOS</span>
@@ -321,8 +316,8 @@ export function AppShell() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        <header className="h-14 aurora-glass border-b border-[var(--border-subtle)] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-14 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <button
               type="button"
@@ -334,7 +329,7 @@ export function AppShell() {
             </button>
 
             <form onSubmit={handleQuickSearch} className="relative flex-1 hidden sm:block">
-              <Search className="h-3.5 w-3.5 text-[var(--text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={quickQuery}
@@ -344,14 +339,17 @@ export function AppShell() {
                     ? "Quick search jobs..."
                     : "Quick search candidates..."
                 }
-                className="aurora-input w-full pl-8 py-1.5 text-xs"
+                className="aurora-input w-full pl-8 pr-11 py-1.5 text-xs"
               />
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
+                ⌘K
+              </kbd>
             </form>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {college && (
-              <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/25">
+              <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                 {college.code} • {college.name}
               </span>
             )}
@@ -366,7 +364,7 @@ export function AppShell() {
               {dark ? (
                 <Sun className="h-4 w-4 text-amber-400" />
               ) : (
-                <Moon className="h-4 w-4 text-blue-500" />
+                <Moon className="h-4 w-4 text-slate-700" />
               )}
             </button>
 
@@ -388,7 +386,7 @@ export function AppShell() {
                 </button>
 
                 {notifOpen && (
-                  <div className="aurora-glass absolute right-0 mt-2 w-80 rounded-xl shadow-2xl p-3 z-40">
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] absolute right-0 mt-2 w-80 rounded-xl shadow-lg p-3 z-40">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
                       <span className="text-xs font-semibold">
                         Notifications ({unreadCount} unread)
@@ -397,7 +395,7 @@ export function AppShell() {
                         <button
                           type="button"
                           onClick={() => markAllReadMutation.mutate()}
-                          className="text-[11px] text-blue-400 hover:underline cursor-pointer"
+                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                         >
                           Mark all read
                         </button>
@@ -417,8 +415,8 @@ export function AppShell() {
                             }}
                             className={`p-2.5 rounded-lg border text-xs cursor-pointer transition ${
                               n.isRead
-                                ? "border-transparent bg-[var(--bg-elevated)]/50 opacity-75"
-                                : "border-blue-500/30 bg-blue-500/10"
+                                ? "border-transparent bg-[var(--bg-elevated)]/60 opacity-75"
+                                : "border-blue-500/25 bg-blue-500/5"
                             }`}
                           >
                             <div className="font-medium">{n.title}</div>
@@ -438,7 +436,7 @@ export function AppShell() {
             <div className="flex items-center gap-2 pl-2 border-l border-[var(--border-subtle)]">
               <div className="hidden sm:block text-right leading-tight">
                 <div className="text-xs font-semibold">{user?.name}</div>
-                <div className="text-[10px] text-[var(--text-secondary)]">
+                <div className="text-[10px] text-[var(--text-muted)]">
                   {user?.role.replaceAll("_", " ")}
                 </div>
               </div>
@@ -454,7 +452,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="p-2 rounded-lg hover:bg-rose-500/15 text-rose-400 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 cursor-pointer"
                 title="Log out"
                 aria-label="Log out"
               >
