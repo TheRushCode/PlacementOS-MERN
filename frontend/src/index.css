@@ -95,3 +95,24 @@ body {
 .aurora-btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-hover);
 }
+
+.aurora-btn-primary {
+  background: #0f172a; /* light mode: solid deep slate */
+  color: #ffffff;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+
+.aurora-btn-primary:hover {
+  background: #1e293b;
+}
+
+/* Dark mode mein solid cobalt ya indigo */
+.dark .aurora-btn-primary {
+  background: #2563eb;
+}
+
+.dark .aurora-btn-primary:hover {
+  background: #1d4ed8;
+}
