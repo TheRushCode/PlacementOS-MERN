@@ -329,7 +329,7 @@ export function AppShell() {
             </button>
 
             <form onSubmit={handleQuickSearch} className="relative flex-1 hidden sm:block">
-              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={quickQuery}
@@ -339,7 +339,8 @@ export function AppShell() {
                     ? "Quick search jobs..."
                     : "Quick search candidates..."
                 }
-                className="aurora-input w-full pl-8 pr-11 py-1.5 text-xs"
+                className="aurora-input w-full py-1.5 text-xs"
+                style={{ paddingLeft: "2.25rem", paddingRight: "3rem" }}
               />
               <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
                 ⌘K
