@@ -1,18 +1,20 @@
 import { motion } from "framer-motion";
-import { Moon, ShieldCheck, Sun } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../../components/ui/Toast";
 import { ApiClientError } from "../../services/api";
 import { useAuth } from "../../store/auth";
+import { AuthLayout } from "./AuthLayout";
 
 export function LoginPage() {
-  const { login, dark, toggleTheme } = useAuth();
+  const { login } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -37,107 +39,102 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 opacity-35"
-        style={{
-          background:
-            "radial-gradient(circle at 20% 20%, rgba(37,99,235,0.3), transparent 42%), radial-gradient(circle at 80% 15%, rgba(124,58,237,0.28), transparent 42%)",
-        }}
-      />
-
+    <AuthLayout>
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="aurora-glass relative z-10 w-full max-w-md rounded-2xl p-8 shadow-2xl"
+        transition={{ duration: 0.25 }}
       >
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold leading-tight">PlacementOS</h1>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Multi-Tenant Campus Placement Suite
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="p-2 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer"
-            aria-label="Toggle theme"
-          >
-            {dark ? (
-              <Sun className="h-4 w-4 text-amber-400" />
-            ) : (
-              <Moon className="h-4 w-4 text-blue-500" />
-            )}
-          </button>
+        <div className="mb-7">
+          <h2 className="text-2xl font-semibold tracking-tight mb-1">
+            Sign in
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Access your college placement workspace.
+          </p>
         </div>
-
-        <h2 className="text-xl font-semibold mb-1">Sign in</h2>
-        <p className="text-xs text-[var(--text-secondary)] mb-5">
-          Access your college placement workspace.
-        </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium mb-1">Email</label>
+            <label htmlFor="login-email" className="block text-xs font-medium mb-1.5">
+              Email
+            </label>
             <input
+              id="login-email"
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@college.edu"
-              className="aurora-input w-full"
+              className="aurora-input w-full py-2.5"
             />
           </div>
+
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-medium">Password</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="login-password" className="block text-xs font-medium">
+                Password
+              </label>
               <Link
                 to="/forgot-password"
-                className="text-xs text-blue-400 hover:underline"
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Forgot password?
               </Link>
             </div>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="aurora-input w-full"
-            />
+            <div className="relative">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="aurora-input w-full py-2.5 pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           {errorMsg && (
-            <p role="alert" className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
-              {errorMsg}
-            </p>
+            <div
+              role="alert"
+              className="flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2.5"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="aurora-btn-primary w-full py-2.5"
+            className="aurora-btn-primary w-full py-2.5 mt-2 inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <p className="text-xs text-[var(--text-secondary)] mt-5 text-center">
+        <p className="text-xs text-[var(--text-secondary)] mt-6 text-center">
           New to PlacementOS?{" "}
-          <Link to="/register" className="text-blue-400 hover:underline font-medium">
+          <Link
+            to="/register"
+            className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+          >
             Create an account
           </Link>
         </p>
       </motion.div>
-    </div>
+    </AuthLayout>
   );
 }
